@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚓ საზღვაო ბრძოლა</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+Georgian:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ocean: #0a1628;
+    --deep: #071020;
+    --wave: #0e2a4a;
+    --cyan: #00d4ff;
+    --gold: #ffd166;
+    --red: #ef233c;
+    --green: #06d6a0;
+    --miss: #4a6fa5;
+    --ship: #2d6a4f;
+    --hit: #ef233c;
+    --cell: #0e2a4a;
+    --cell-hover: #163d6b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--deep);
+    color: #e0f0ff;
+    font-family: 'Noto Sans Georgian', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* animated ocean bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 50%, rgba(0,120,180,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 20%, rgba(0,80,140,0.06) 0%, transparent 50%),
+      linear-gradient(180deg, #071020 0%, #0a1628 40%, #071020 100%);
+    z-index: -1;
+  }
+
+  .waves {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 120px;
+    z-index: -1;
+    opacity: 0.15;
+  }
+
+  .wave {
+    position: absolute;
+    bottom: 0;
+    left: -100%;
+    width: 300%;
+    height: 80px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 80'%3E%3Cpath d='M0,40 C150,80 350,0 600,40 C850,80 1050,0 1200,40 L1200,80 L0,80 Z' fill='%2300d4ff'/%3E%3C/svg%3E") repeat-x;
+    background-size: 600px 80px;
+    animation: wave-anim linear infinite;
+  }
+  .wave:nth-child(1) { animation-duration: 8s; opacity: 0.6; }
+  .wave:nth-child(2) { animation-duration: 11s; opacity: 0.4; bottom: 10px; }
+  .wave:nth-child(3) { animation-duration: 15s; opacity: 0.3; bottom: 5px; }
+
+  @keyframes wave-anim { to { left: 0; } }
+
+  /* ======= SCREENS ======= */
+  .screen { display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+  .screen.active { display: flex; }
+
+  /* TITLE */
+  h1 {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: clamp(2rem, 6vw, 4rem);
+    color: var(--cyan);
+    text-shadow: 0 0 30px rgba(0,212,255,0.5), 0 0 60px rgba(0,212,255,0.2);
+    letter-spacing: 2px;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    color: rgba(224,240,255,0.5);
+    font-size: 0.9rem;
+    margin-bottom: 40px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  /* MENU */
+  .menu-card {
+    background: rgba(14,42,74,0.6);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 16px;
+    padding: 40px;
+    width: 100%;
+    max-width: 420px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 40px rgba(0,212,255,0.05);
+  }
+
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px 24px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Noto Sans Georgian', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: 12px;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #00b4d8, #0077b6);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(0,180,216,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,180,216,0.5); }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.05);
+    color: var(--cyan);
+    border: 1px solid rgba(0,212,255,0.3);
+  }
+  .btn-secondary:hover { background: rgba(0,212,255,0.1); transform: translateY(-2px); }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #ef233c, #b5162a);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(239,35,60,0.3);
+  }
+
+  .btn-success {
+    background: linear-gradient(135deg, #06d6a0, #028a67);
+    color: #fff;
+    box-shadow: 0 4px 20px rgba(6,214,160,0.3);
+  }
+  .btn-success:hover { transform: translateY(-2px); }
+
+  .divider { text-align: center; color: rgba(255,255,255,0.2); margin: 16px 0; font-size: 0.8rem; letter-spacing: 2px; }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 12px 16px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 10px;
+    color: #e0f0ff;
+    font-size: 1.2rem;
+    letter-spacing: 4px;
+    text-align: center;
+    font-family: monospace;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus { outline: none; border-color: var(--cyan); }
+  input[type="text"]::placeholder { letter-spacing: 2px; font-size: 0.9rem; color: rgba(255,255,255,0.2); }
+
+  /* ROOM CODE */
+  .room-code-display {
+    background: rgba(0,212,255,0.05);
+    border: 2px dashed rgba(0,212,255,0.3);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    margin: 20px 0;
+  }
+
+  .code-label { font-size: 0.75rem; color: rgba(255,255,255,0.4); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px; }
+
+  .code-value {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 3rem;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(255,209,102,0.4);
+    letter-spacing: 8px;
+  }
+
+  .waiting-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--cyan);
+    border-radius: 50%;
+    margin: 0 3px;
+    animation: blink 1.2s infinite;
+  }
+  .waiting-dot:nth-child(2) { animation-delay: 0.4s; }
+  .waiting-dot:nth-child(3) { animation-delay: 0.8s; }
+  @keyframes blink { 0%,80%,100%{opacity:0.2} 40%{opacity:1} }
+
+  /* PLACEMENT SCREEN */
+  #placement-screen { gap: 20px; }
+
+  .screen-title {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 1.5rem;
+    color: var(--cyan);
+    text-align: center;
+    margin-bottom: 4px;
+  }
+
+  .ships-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+
+  .ship-option {
+    background: rgba(14,42,74,0.8);
+    border: 2px solid rgba(0,212,255,0.2);
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.85rem;
+  }
+  .ship-option:hover { border-color: var(--cyan); }
+  .ship-option.selected { border-color: var(--gold); background: rgba(255,209,102,0.1); }
+  .ship-option.placed { border-color: var(--green); opacity: 0.5; cursor: default; }
+
+  .ship-visual {
+    display: flex;
+    gap: 3px;
+    margin-top: 4px;
+  }
+  .ship-cell-vis {
+    width: 14px; height: 14px;
+    background: var(--ship);
+    border-radius: 2px;
+  }
+
+  .grid-container {
+    position: relative;
+  }
+
+  .grid-labels {
+    display: flex;
+  }
+
+  .grid-corner { width: 28px; height: 28px; }
+
+  .grid-label {
+    width: 36px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    color: rgba(255,255,255,0.3);
+    font-family: monospace;
+  }
+
+  .grid-row { display: flex; align-items: center; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(10, 36px);
+    grid-template-rows: repeat(10, 36px);
+    gap: 2px;
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 8px;
+    padding: 4px;
+    background: rgba(7,16,32,0.5);
+  }
+
+  .cell {
+    width: 36px; height: 36px;
+    background: var(--cell);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid rgba(0,212,255,0.08);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cell:hover:not(.disabled) { background: var(--cell-hover); border-color: rgba(0,212,255,0.3); }
+  .cell.ship { background: var(--ship); border-color: rgba(6,214,160,0.4); }
+  .cell.hit { background: var(--hit); border-color: #ff4d63; }
+  .cell.hit::after { content: '💥'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .cell.miss { background: var(--miss); border-color: #6a94d4; }
+  .cell.miss::after { content: '○'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #8ab4e8; }
+  .cell.disabled { cursor: not-allowed; }
+  .cell.preview { background: rgba(255,209,102,0.3); border-color: var(--gold); }
+  .cell.preview-invalid { background: rgba(239,35,60,0.3); border-color: var(--red); }
+  .cell.sunk { background: #3d0000; border-color: #8b0000; }
+  .cell.sunk::after { content: '🔥'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+
+  /* GAME SCREEN */
+  #game-screen { justify-content: flex-start; padding-top: 20px; gap: 16px; }
+
+  .game-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 840px;
+    padding: 12px 20px;
+    background: rgba(14,42,74,0.6);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 12px;
+  }
+
+  .turn-indicator {
+    font-family: 'Black Han Sans', sans-serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    text-shadow: 0 0 10px rgba(255,209,102,0.4);
+  }
+
+  .score-display { display: flex; gap: 20px; }
+  .score-item { text-align: center; }
+  .score-num { font-family: 'Black Han Sans', sans-serif; font-size: 1.4rem; color: var(--cyan); }
+  .score-lbl { font-size: 0.65rem; color: rgba(255,255,255,0.3); letter-spacing: 2px; }
+
+  .boards-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .board-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .board-label {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .message-bar {
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 10px;
+    padding: 10px 20px;
+    text-align: center;
+    font-size: 0.95rem;
+    color: var(--cyan);
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 840px;
+    width: 100%;
+  }
+
+  /* orientation toggle */
+  .orient-btn {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #e0f0ff;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-family: 'Noto Sans Georgian', sans-serif;
+    transition: all 0.2s;
+  }
+  .orient-btn:hover { background: rgba(0,212,255,0.1); border-color: var(--cyan); }
+
+  .controls-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; }
+
+  /* WIN SCREEN */
+  #win-screen { text-align: center; gap: 20px; }
+
+  .win-emoji { font-size: 5rem; animation: bounce 0.6s infinite alternate; }
+  @keyframes bounce { to { transform: translateY(-15px); } }
+
+  .win-title { font-family: 'Black Han Sans', sans-serif; font-size: 2.5rem; }
+
+  /* notification */
+  .notif {
+    position: fixed;
+    top: 20px; right: 20px;
+    background: rgba(6,214,160,0.15);
+    border: 1px solid var(--green);
+    color: var(--green);
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    z-index: 100;
+    transform: translateX(200px);
+    transition: transform 0.3s;
+    max-width: 280px;
+  }
+  .notif.show { transform: translateX(0); }
+  .notif.error { border-color: var(--red); color: var(--red); background: rgba(239,35,60,0.1); }
+
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: repeat(10, 30px); grid-template-rows: repeat(10, 30px); }
+    .cell { width: 30px; height: 30px; }
+    .grid-label { width: 30px; }
+    .boards-container { gap: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="waves">
+  <div class="wave"></div>
+  <div class="wave"></div>
+  <div class="wave"></div>
+</div>
+
+<div id="notification" class="notif"></div>
+
+<!-- MENU SCREEN -->
+<div id="menu-screen" class="screen active">
+  <h1>⚓ საზღვაო ბრძოლა</h1>
+  <p class="subtitle">Naval Battle · ონლაინ მულტიპლეიერი</p>
+
+  <div class="menu-card">
+    <button class="btn btn-primary" onclick="createRoom()">🛥️ Room-ის შექმნა</button>
+    <div class="divider">— ან —</div>
+    <input type="text" id="join-code" placeholder="შეიყვანე კოდი" maxlength="4" oninput="this.value=this.value.toUpperCase()">
+    <button class="btn btn-secondary" onclick="joinRoom()">🔗 Room-ში შესვლა</button>
+  </div>
+</div>
+
+<!-- WAITING SCREEN -->
+<div id="waiting-screen" class="screen">
+  <h1>⚓ საზღვაო ბრძოლა</h1>
+  <div class="menu-card" style="text-align:center">
+    <div class="room-code-display">
+      <div class="code-label">Room კოდი — გაუგზავნე ძმას</div>
+      <div class="code-value" id="display-code">????</div>
+    </div>
+    <p style="color:rgba(255,255,255,0.5); font-size:0.9rem; margin-bottom:20px;">
+      მოლოდინია მეორე მოთამაშის<br>
+      <span class="waiting-dot"></span>
+      <span class="waiting-dot"></span>
+      <span class="waiting-dot"></span>
+    </p>
+    <button class="btn btn-secondary" onclick="copyCode()">📋 კოდის კოპირება</button>
+    <button class="btn" style="background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.4);margin-top:8px" onclick="goMenu()">← უკან</button>
+  </div>
+</div>
+
+<!-- PLACEMENT SCREEN -->
+<div id="placement-screen" class="screen">
+  <div class="screen-title">⚓ გემების განლაგება</div>
+  <p style="color:rgba(255,255,255,0.4);font-size:0.8rem;text-align:center">შეარჩიე გემი → დააკლიკე ბადეზე</p>
+
+  <div class="ships-panel" id="ships-panel"></div>
+
+  <div class="controls-row">
+    <button class="orient-btn" onclick="toggleOrientation()" id="orient-btn">↔️ ჰორიზონტალური</button>
+    <button class="orient-btn" onclick="clearPlacement()">🗑️ გასუფთავება</button>
+  </div>
+
+  <div class="grid-container">
+    <div class="grid-labels" id="placement-col-labels"></div>
+    <div id="placement-rows"></div>
+  </div>
+
+  <button class="btn btn-success" id="ready-btn" onclick="playerReady()" disabled style="max-width:340px">
+    ✅ მზადაა! — ბრძოლის დაწყება
+  </button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <div class="turn-indicator" id="turn-label">⚓ მოლოდინი...</div>
+    <div class="score-display">
+      <div class="score-item">
+        <div class="score-num" id="my-hits">0</div>
+        <div class="score-lbl">ჩემი მოხვედრა</div>
+      </div>
+      <div class="score-item">
+        <div class="score-num" id="enemy-hits">0</div>
+        <div class="score-lbl">მტრის მოხვედრა</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="message-bar" id="message-bar">⏳ ველოდები...</div>
+
+  <div class="boards-container">
+    <div class="board-wrapper">
+      <div class="board-label">🎯 მტრის ოკეანე — შეუტიე!</div>
+      <div class="grid-container">
+        <div class="grid-labels" id="enemy-col-labels"></div>
+        <div id="enemy-rows"></div>
+      </div>
+    </div>
+    <div class="board-wrapper">
+      <div class="board-label">⚓ ჩემი ფლოტი</div>
+      <div class="grid-container">
+        <div class="grid-labels" id="my-col-labels"></div>
+        <div id="my-rows"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WIN SCREEN -->
+<div id="win-screen" class="screen">
+  <div class="win-emoji" id="win-emoji">🏆</div>
+  <div class="win-title" id="win-title">გამარჯვება!</div>
+  <p id="win-subtitle" style="color:rgba(255,255,255,0.5)"></p>
+  <button class="btn btn-primary" style="max-width:300px;margin-top:20px" onclick="goMenu()">🔄 თავიდან თამაში</button>
+</div>
+
+<script>
+// ============================================================
+// GAME STATE
+// ============================================================
+const COLS = ['A','B','C','D','E','F','G','H','I','J'];
+const SHIPS_CONFIG = [
+  { name: 'გემი 4', size: 4, id: 's4' },
+  { name: 'გემი 3', size: 3, id: 's3a' },
+  { name: 'გემი 3', size: 3, id: 's3b' },
+  { name: 'გემი 2', size: 2, id: 's2a' },
+  { name: 'გემი 2', size: 2, id: 's2b' },
+  { name: 'გემი 1', size: 1, id: 's1a' },
+  { name: 'გემი 1', size: 1, id: 's1b' },
+];
+
+let state = {
+  roomCode: null,
+  playerNum: null, // 1 or 2
+  myBoard: Array(100).fill(0),   // 0=empty, 1=ship
+  enemyView: Array(100).fill(0), // 0=unknown, 1=miss, 2=hit, 3=sunk
+  myDamage: Array(100).fill(false),
+  placedShips: [],
+  selectedShip: null,
+  orientation: 'H',
+  myTurn: false,
+  gameOver: false,
+};
+
+let syncInterval = null;
+let lastEventIndex = 0;
+
+// ============================================================
+// ROOM / SYNC via localStorage  (works same device / same browser tab sharing)
+// ============================================================
+function roomKey(code, suffix) { return `bship_${code}_${suffix}`; }
+
+function saveRoom(code, data) {
+  localStorage.setItem(roomKey(code, 'data'), JSON.stringify(data));
+}
+
+function loadRoom(code) {
+  const d = localStorage.getItem(roomKey(code, 'data'));
+  return d ? JSON.parse(d) : null;
+}
+
+function pushEvent(code, event) {
+  const key = roomKey(code, 'events');
+  const events = JSON.parse(localStorage.getItem(key) || '[]');
+  events.push({ ...event, t: Date.now() });
+  localStorage.setItem(key, JSON.stringify(events));
+}
+
+function getEvents(code, since) {
+  const events = JSON.parse(localStorage.getItem(roomKey(code, 'events')) || '[]');
+  return events.filter((_, i) => i >= since);
+}
+
+// ============================================================
+// SCREEN MANAGEMENT
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goMenu() {
+  if (syncInterval) clearInterval(syncInterval);
+  state = { myBoard: Array(100).fill(0), enemyView: Array(100).fill(0), myDamage: Array(100).fill(false), placedShips: [], selectedShip: null, orientation: 'H', myTurn: false, gameOver: false };
+  lastEventIndex = 0;
+  showScreen('menu-screen');
+}
+
+function notify(msg, isError = false) {
+  const n = document.getElementById('notification');
+  n.textContent = msg;
+  n.className = 'notif show' + (isError ? ' error' : '');
+  setTimeout(() => n.className = 'notif', 3000);
+}
+
+// ============================================================
+// CREATE / JOIN ROOM
+// ============================================================
+function generateCode() {
+  return Math.random().toString(36).substring(2,6).toUpperCase();
+}
+
+function createRoom() {
+  const code = generateCode();
+  state.roomCode = code;
+  state.playerNum = 1;
+  const roomData = { p1ready: false, p2ready: false, p1ships: null, p2ships: null, joined: false, turn: 1 };
+  saveRoom(code, roomData);
+  localStorage.setItem(roomKey(code, 'events'), '[]');
+  document.getElementById('display-code').textContent = code;
+  showScreen('waiting-screen');
+  // wait for p2
+  syncInterval = setInterval(() => {
+    const room = loadRoom(code);
+    if (room && room.joined) {
+      clearInterval(syncInterval);
+      startPlacement();
+    }
+  }, 1000);
+}
+
+function joinRoom() {
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  if (code.length !== 4) { notify('4-სიმბოლოიანი კოდი შეიყვანე!', true); return; }
+  const room = loadRoom(code);
+  if (!room) { notify('Room ვერ მოიძებნა!', true); return; }
+  if (room.joined) { notify('Room უკვე სავსეა!', true); return; }
+  state.roomCode = code;
+  state.playerNum = 2;
+  room.joined = true;
+  saveRoom(code, room);
+  startPlacement();
+}
+
+function copyCode() {
+  navigator.clipboard.writeText(state.roomCode).then(() => notify('კოდი დაკოპირდა! ✅'));
+}
+
+// ============================================================
+// PLACEMENT
+// ============================================================
+function startPlacement() {
+  if (syncInterval) clearInterval(syncInterval);
+  renderShipsPanel();
+  buildGrid('placement-rows', 'placement-col-labels', false, 'placement');
+  showScreen('placement-screen');
+}
+
+function renderShipsPanel() {
+  const panel = document.getElementById('ships-panel');
+  panel.innerHTML = '';
+  SHIPS_CONFIG.forEach(ship => {
+    const placed = state.placedShips.some(p => p.id === ship.id);
+    const div = document.createElement('div');
+    div.className = 'ship-option' + (placed ? ' placed' : '') + (state.selectedShip?.id === ship.id ? ' selected' : '');
+    div.innerHTML = `<div>${ship.name} (${ship.size})</div><div class="ship-visual">${'<div class="ship-cell-vis"></div>'.repeat(ship.size)}</div>`;
+    if (!placed) div.onclick = () => selectShip(ship);
+    panel.appendChild(div);
+  });
+}
+
+function selectShip(ship) {
+  state.selectedShip = ship;
+  renderShipsPanel();
+}
+
+function toggleOrientation() {
+  state.orientation = state.orientation === 'H' ? 'V' : 'H';
+  document.getElementById('orient-btn').textContent = state.orientation === 'H' ? '↔️ ჰორიზონტალური' : '↕️ ვერტიკალური';
+}
+
+function clearPlacement() {
+  state.myBoard = Array(100).fill(0);
+  state.placedShips = [];
+  state.selectedShip = null;
+  buildGrid('placement-rows', 'placement-col-labels', false, 'placement');
+  renderShipsPanel();
+  document.getElementById('ready-btn').disabled = true;
+}
+
+function getShipCells(row, col, size, orientation) {
+  const cells = [];
+  for (let i = 0; i < size; i++) {
+    const r = orientation === 'H' ? row : row + i;
+    const c = orientation === 'H' ? col + i : col;
+    cells.push({ r, c });
+  }
+  return cells;
+}
+
+function isValidPlacement(cells) {
+  for (const { r, c } of cells) {
+    if (r < 0 || r > 9 || c < 0 || c > 9) return false;
+    // check cell and surroundings
+    for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -1; dc <= 1; dc++) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr <= 9 && nc >= 0 && nc <= 9) {
+          if (state.myBoard[nr * 10 + nc] === 1) {
+            // check if this neighbor is not part of current ship
+            if (!cells.some(cc => cc.r === nr && cc.c === nc)) return false;
+          }
+        }
+      }
+    }
+  }
+  return true;
+}
+
+function placeShip(row, col) {
+  if (!state.selectedShip) return;
+  const cells = getShipCells(row, col, state.selectedShip.size, state.orientation);
+  if (!isValidPlacement(cells)) { notify('ვერ დავდგამ აქ!', true); return; }
+  cells.forEach(({ r, c }) => { state.myBoard[r * 10 + c] = 1; });
+  state.placedShips.push({ id: state.selectedShip.id, cells });
+  state.selectedShip = null;
+  buildGrid('placement-rows', 'placement-col-labels', false, 'placement');
+  renderShipsPanel();
+  if (state.placedShips.length === SHIPS_CONFIG.length) {
+    document.getElementById('ready-btn').disabled = false;
+    notify('ყველა გემი განლაგებულია! ✅');
+  }
+}
+
+function previewPlacement(row, col) {
+  if (!state.selectedShip) return;
+  buildGrid('placement-rows', 'placement-col-labels', false, 'placement');
+  const cells = getShipCells(row, col, state.selectedShip.size, state.orientation);
+  const valid = isValidPlacement(cells);
+  cells.forEach(({ r, c }) => {
+    if (r >= 0 && r <= 9 && c >= 0 && c <= 9) {
+      const el = document.querySelector(`[data-p-idx="${r * 10 + c}"]`);
+      if (el) el.classList.add(valid ? 'preview' : 'preview-invalid');
+    }
+  });
+}
+
+// ============================================================
+// GRID BUILDER
+// ============================================================
+function buildGrid(rowsId, colsId, clickable, type) {
+  // col labels
+  const colsEl = document.getElementById(colsId);
+  colsEl.innerHTML = '<div class="grid-corner"></div>';
+  COLS.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'grid-label';
+    el.textContent = c;
+    colsEl.appendChild(el);
+  });
+
+  const rowsEl = document.getElementById(rowsId);
+  rowsEl.innerHTML = '';
+
+  for (let r = 0; r < 10; r++) {
+    const row = document.createElement('div');
+    row.className = 'grid-row';
+    const lbl = document.createElement('div');
+    lbl.className = 'grid-label';
+    lbl.textContent = r + 1;
+    row.appendChild(lbl);
+
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+
+    for (let c = 0; c < 10; c++) {
+      const idx = r * 10 + c;
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+
+      if (type === 'placement') {
+        cell.dataset.pIdx = idx;
+        if (state.myBoard[idx] === 1) cell.classList.add('ship');
+        cell.addEventListener('click', () => placeShip(r, c));
+        cell.addEventListener('mouseenter', () => previewPlacement(r, c));
+        cell.addEventListener('mouseleave', () => buildGrid(rowsId, colsId, false, 'placement'));
+      } else if (type === 'enemy') {
+        const v = state.enemyView[idx];
+        if (v === 1) { cell.classList.add('miss'); cell.classList.add('disabled'); }
+        else if (v === 2) { cell.classList.add('hit'); cell.classList.add('disabled'); }
+        else if (v === 3) { cell.classList.add('sunk'); cell.classList.add('disabled'); }
+        if (clickable && v === 0) {
+          cell.onclick = () => fireAt(r, c);
+        } else {
+          cell.classList.add('disabled');
+        }
+      } else if (type === 'myboard') {
+        if (state.myBoard[idx] === 1) {
+          if (state.myDamage[idx]) cell.classList.add('hit');
+          else cell.classList.add('ship');
+        } else if (state.myDamage[idx]) {
+          cell.classList.add('miss');
+        }
+        cell.classList.add('disabled');
+      }
+
+      grid.appendChild(cell);
+    }
+
+    row.appendChild(grid);
+    rowsEl.appendChild(row);
+  }
+}
+
+// ============================================================
+// READY & GAME START
+// ============================================================
+function playerReady() {
+  document.getElementById('ready-btn').disabled = true;
+  document.getElementById('ready-btn').textContent = '⏳ ველოდები მეორე მოთამაშეს...';
+  const room = loadRoom(state.roomCode);
+  if (state.playerNum === 1) {
+    room.p1ships = state.myBoard;
+    room.p1ready = true;
+  } else {
+    room.p2ships = state.myBoard;
+    room.p2ready = true;
+  }
+  saveRoom(state.roomCode, room);
+  notify('მზადა ხარ! ველოდები მეორეს...');
+
+  syncInterval = setInterval(() => {
+    const r = loadRoom(state.roomCode);
+    if (r && r.p1ready && r.p2ready) {
+      clearInterval(syncInterval);
+      startGame(r);
+    }
+  }, 1000);
+}
+
+function startGame(room) {
+  state.myTurn = (state.playerNum === 1);
+  // load enemy ships for reference (we track hits on our view)
+  state.enemyShips = state.playerNum === 1 ? room.p2ships : room.p1ships;
+  state.myTotalShipCells = state.myBoard.filter(v => v === 1).length;
+  state.enemyTotalShipCells = state.enemyShips.filter(v => v === 1).length;
+  state.myHitsCount = 0;
+  state.enemyHitsCount = 0;
+  lastEventIndex = 0;
+
+  buildGrid('enemy-rows', 'enemy-col-labels', state.myTurn, 'enemy');
+  buildGrid('my-rows', 'my-col-labels', false, 'myboard');
+  updateGameUI();
+  showScreen('game-screen');
+
+  syncInterval = setInterval(pollEvents, 800);
+}
+
+// ============================================================
+// GAME LOGIC
+// ============================================================
+function fireAt(row, col) {
+  if (!state.myTurn || state.gameOver) return;
+  const idx = row * 10 + col;
+  if (state.enemyView[idx] !== 0) return;
+
+  const hit = state.enemyShips[idx] === 1;
+  state.enemyView[idx] = hit ? 2 : 1;
+  if (hit) state.myHitsCount++;
+
+  pushEvent(state.roomCode, { type: 'shot', row, col, hit, by: state.playerNum });
+
+  // check sunk ships
+  checkSunk();
+
+  state.myTurn = false;
+  buildGrid('enemy-rows', 'enemy-col-labels', false, 'enemy');
+  updateGameUI();
+
+  if (state.myHitsCount >= state.enemyTotalShipCells) {
+    endGame(true);
+  }
+}
+
+function checkSunk() {
+  // mark sunk cells
+  state.placedShipsEnemy = state.placedShipsEnemy || [];
+  // simple: any ship all cells hit → mark sunk
+  // We track by checking contiguous ship cells all hit
+}
+
+function pollEvents() {
+  const events = getEvents(state.roomCode, lastEventIndex);
+  events.forEach(ev => {
+    lastEventIndex++;
+    if (ev.type === 'shot' && ev.by !== state.playerNum) {
+      const idx = ev.row * 10 + ev.col;
+      if (ev.hit) {
+        state.myDamage[idx] = true;
+        state.enemyHitsCount++;
+        notify('💥 მტერმა მოხვდა!', true);
+      } else {
+        state.myDamage[idx] = true;
+        notify('💦 მტერი ვერ მოხვდა!');
+      }
+      state.myTurn = true;
+      buildGrid('my-rows', 'my-col-labels', false, 'myboard');
+      buildGrid('enemy-rows', 'enemy-col-labels', true, 'enemy');
+      updateGameUI();
+
+      if (state.enemyHitsCount >= state.myTotalShipCells) {
+        endGame(false);
+      }
+    }
+    if (ev.type === 'end') {
+      if (!state.gameOver) {
+        const iWon = ev.winner !== state.playerNum;
+        endGame(iWon, true);
+      }
+    }
+  });
+}
+
+function updateGameUI() {
+  document.getElementById('my-hits').textContent = state.myHitsCount;
+  document.getElementById('enemy-hits').textContent = state.enemyHitsCount;
+  const turn = document.getElementById('turn-label');
+  const msg = document.getElementById('message-bar');
+  if (state.myTurn) {
+    turn.textContent = '🎯 შენი ჯერია!';
+    turn.style.color = '#06d6a0';
+    msg.textContent = 'მტრის ბადეზე დააჭირე სასროლად';
+  } else {
+    turn.textContent = '⏳ მტრის ჯერია';
+    turn.style.color = '#ffd166';
+    msg.textContent = 'ველოდები მტრის სროლას...';
+  }
+}
+
+function endGame(iWon, silent) {
+  state.gameOver = true;
+  if (syncInterval) clearInterval(syncInterval);
+  if (!silent) {
+    pushEvent(state.roomCode, { type: 'end', winner: iWon ? state.playerNum : (3 - state.playerNum) });
+  }
+  setTimeout(() => {
+    document.getElementById('win-emoji').textContent = iWon ? '🏆' : '💀';
+    document.getElementById('win-title').textContent = iWon ? 'გამარჯვება!' : 'დამარცხება!';
+    document.getElementById('win-title').style.color = iWon ? '#06d6a0' : '#ef233c';
+    document.getElementById('win-subtitle').textContent = iWon ? 'ბრავო! მტრის ფლოტი განადგურდა! ⚓' : 'ვაი! შენი ფლოტი ჩაიძირა...';
+    showScreen('win-screen');
+  }, 500);
+}
+</script>
+</body>
+</html>
